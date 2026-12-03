@@ -87,9 +87,23 @@ Same setup, githubstatus.com all operational. The policies API still lists only 
 `own-name`, `context` and `no-condition` ran, `head-repo` and `other-name` were skipped. No error annotation about
 the event.
 
+### 2026-12-03, 10:13 UTC: the test's own workflows, not blocked
+
+PR #29 merged into `main`. Policy 19364 active. Fork PR
+[#30](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/pull/30) from
+`Exypte:pull-request-target-policy-fork` into this branch, adding `case.txt` = `fork`.
+
+| Workflow | Policy | Run | Ran | `case.txt` |
+| -------- | ------ | --- | --- | ---------- |
+| `pull-request-target-policy-default.yml` | none | [47083802049](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/47083802049) | yes | `fork` |
+| `pull-request-target-policy-allowed.yml` | 19364 allows the event | [47083801651](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/47083801651) | yes | `fork` |
+
+No error annotation about the event. PR #30 closed afterwards.
+
 ## Conclusion
 
 The default rule did not block `pull_request_target` from a fork here, on 2026-12-02 (15:15 and 16:52 UTC) or on
-2026-12-03 (08:17 UTC, no incident). GitHub may not have rolled it out yet, or it may not cover this repository (created 2026-10-30, after GA).
+2026-12-03 (08:17 and 10:13 UTC). A file with no policy runs the same as the file the policy allows, so this run
+can't tell whether the policy lifts the block. That needs a repository the default rule does block. GitHub may not have rolled it out yet, or it may not cover this repository (created 2026-10-30, after GA).
 Run it again later.
 The `workflow_run` chain is fed by `pull_request`, which the default rule never blocks, so it is expected to keep running.
