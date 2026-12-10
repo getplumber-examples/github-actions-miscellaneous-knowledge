@@ -1,0 +1,42 @@
+name: preinstalled pip
+
+on:
+  push:
+    branches: [test/2026-12-10-preinstalled-pip]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  lookup:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04, macos-15, macos-26, macos-latest]
+    steps:
+      - name: Image
+        run: echo "$ImageOS $ImageVersion"
+      - name: Look up python3, pip3 and pip (default shell)
+        if: ${{ !cancelled() }}
+        run: &lookup |
+          missing=0
+          for tool in python3 pip3 pip; do
+            if found=$(command -v "$tool"); then
+              line="$tool: $found"
+            else
+              line="$tool: not found"
+              missing=1
+              echo "::error::$tool is not on PATH ($ImageOS $ImageVersion)"
+            fi
+            echo "$line"
+            echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$missing"
+      - name: Look up python3, pip3 and pip (shell bash)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: *lookup
