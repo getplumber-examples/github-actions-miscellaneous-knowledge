@@ -30,8 +30,21 @@ Both Ubuntu jobs pass.
 
 ## Result
 
-Not run yet.
+Run: [preinstalled pip](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/48651989971).
+Every job passed. The default shell and `shell: bash` gave the same paths.
+
+| Job | Image | `python3` | `pip3` | `pip` |
+| --- | ----- | --------- | ------ | ----- |
+| `ubuntu-24.04` | `ubuntu24 20261129.29.1` | `/usr/bin/python3` | `/usr/bin/pip3` | `/usr/bin/pip` |
+| `ubuntu-26.04` | `ubuntu26 20261129.15.1` | `/usr/bin/python3` | `/usr/bin/pip3` | `/usr/bin/pip` |
+| `macos-15` | `macos15 20261207.0585.1` | `/opt/homebrew/bin/python3` | `/opt/homebrew/bin/pip3` | `/Library/Frameworks/Python.framework/Versions/Current/bin/pip` |
+| `macos-26` | `macos26 20261207.0551.1` | `/opt/homebrew/bin/python3` | `/opt/homebrew/bin/pip3` | `/Library/Frameworks/Python.framework/Versions/Current/bin/pip` |
+| `macos-latest` | `macos26 20261130.0538.1` | `/opt/homebrew/bin/python3` | `/opt/homebrew/bin/pip3` | `/Library/Frameworks/Python.framework/Versions/Current/bin/pip` |
+
+The hypothesis was wrong for macOS.
 
 ## Conclusion
 
-Not run yet.
+`pip` is on PATH on the hosted macOS 15 and 26 runners, so `command -v pip || <download>` skips the download
+there. The image lists only name Pip3: `pip` comes from the Python.framework directory, while `python3` and
+`pip3` come from Homebrew. A tool missing from an image list can still be on PATH.
