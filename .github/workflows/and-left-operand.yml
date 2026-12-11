@@ -1,0 +1,383 @@
+name: And left operand
+
+on:
+  push:
+    branches: [test/2026-12-11-and-left-operand]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+# F is the attacker-controlled value. Each step renders the expression twice: inline in the script
+# (the pattern ISSUE-207 flags) and through env V (to read the value safely). The inline line is
+# `: <value>`, so a payload like $(touch /tmp/injected) runs if it reaches the shell.
+
+jobs:
+  commit-message:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: "F && 'a'"
+        shell: bash {0}
+        env:
+          CASE: "F && 'a'"
+          V: "${{ github.event.head_commit.message && 'a' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message && 'a' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && 'a' || 'b'"
+        shell: bash {0}
+        env:
+          CASE: "F && 'a' || 'b'"
+          V: "${{ github.event.head_commit.message && 'a' || 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message && 'a' || 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && true"
+        shell: bash {0}
+        env:
+          CASE: "F && true"
+          V: "${{ github.event.head_commit.message && true }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message && true }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && F == 'x'"
+        shell: bash {0}
+        env:
+          CASE: "F && F == 'x'"
+          V: "${{ github.event.head_commit.message && github.event.head_commit.message == 'x' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message && github.event.head_commit.message == 'x' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && 'a' && 'b'"
+        shell: bash {0}
+        env:
+          CASE: "F && 'a' && 'b'"
+          V: "${{ github.event.head_commit.message && 'a' && 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message && 'a' && 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "(F && 'a') || 'b'"
+        shell: bash {0}
+        env:
+          CASE: "(F && 'a') || 'b'"
+          V: "${{ (github.event.head_commit.message && 'a') || 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ (github.event.head_commit.message && 'a') || 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "(F || 'a') && 'b'"
+        shell: bash {0}
+        env:
+          CASE: "(F || 'a') && 'b'"
+          V: "${{ (github.event.head_commit.message || 'a') && 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ (github.event.head_commit.message || 'a') && 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "'a' && (F && 'b')"
+        shell: bash {0}
+        env:
+          CASE: "'a' && (F && 'b')"
+          V: "${{ 'a' && (github.event.head_commit.message && 'b') }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ 'a' && (github.event.head_commit.message && 'b') }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "toJSON(F) && 'a'"
+        shell: bash {0}
+        env:
+          CASE: "toJSON(F) && 'a'"
+          V: "${{ toJSON(github.event.head_commit.message) && 'a' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ toJSON(github.event.head_commit.message) && 'a' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "'' || F && 'b'"
+        shell: bash {0}
+        env:
+          CASE: "'' || F && 'b'"
+          V: "${{ '' || github.event.head_commit.message && 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ '' || github.event.head_commit.message && 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && '' || 'b'"
+        shell: bash {0}
+        env:
+          CASE: "F && '' || 'b'"
+          V: "${{ github.event.head_commit.message && '' || 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message && '' || 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+  matrix-payloads:
+    runs-on: ubuntu-latest
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        payload: ['', '/approve', '$(touch /tmp/injected)', 'true', 'false', '0', '1', 'null']
+    steps:
+      - name: "F && 'a'"
+        shell: bash {0}
+        env:
+          CASE: "F && 'a'"
+          V: "${{ matrix.payload && 'a' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ matrix.payload && 'a' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && 'a' || 'b'"
+        shell: bash {0}
+        env:
+          CASE: "F && 'a' || 'b'"
+          V: "${{ matrix.payload && 'a' || 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ matrix.payload && 'a' || 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && true"
+        shell: bash {0}
+        env:
+          CASE: "F && true"
+          V: "${{ matrix.payload && true }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ matrix.payload && true }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && F == 'x'"
+        shell: bash {0}
+        env:
+          CASE: "F && F == 'x'"
+          V: "${{ matrix.payload && matrix.payload == 'x' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ matrix.payload && matrix.payload == 'x' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && 'a' && 'b'"
+        shell: bash {0}
+        env:
+          CASE: "F && 'a' && 'b'"
+          V: "${{ matrix.payload && 'a' && 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ matrix.payload && 'a' && 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "(F && 'a') || 'b'"
+        shell: bash {0}
+        env:
+          CASE: "(F && 'a') || 'b'"
+          V: "${{ (matrix.payload && 'a') || 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ (matrix.payload && 'a') || 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "(F || 'a') && 'b'"
+        shell: bash {0}
+        env:
+          CASE: "(F || 'a') && 'b'"
+          V: "${{ (matrix.payload || 'a') && 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ (matrix.payload || 'a') && 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "'a' && (F && 'b')"
+        shell: bash {0}
+        env:
+          CASE: "'a' && (F && 'b')"
+          V: "${{ 'a' && (matrix.payload && 'b') }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ 'a' && (matrix.payload && 'b') }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "toJSON(F) && 'a'"
+        shell: bash {0}
+        env:
+          CASE: "toJSON(F) && 'a'"
+          V: "${{ toJSON(matrix.payload) && 'a' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ toJSON(matrix.payload) && 'a' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "'' || F && 'b'"
+        shell: bash {0}
+        env:
+          CASE: "'' || F && 'b'"
+          V: "${{ '' || matrix.payload && 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ '' || matrix.payload && 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+      - name: "F && '' || 'b'"
+        shell: bash {0}
+        env:
+          CASE: "F && '' || 'b'"
+          V: "${{ matrix.payload && '' || 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ matrix.payload && '' || 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$V" in a|b|true|false|'') ;; *) echo "::error::$CASE rendered '$V'"; exit 1;; esac
+          if [ -e /tmp/injected ]; then echo "::error::$CASE ran the payload"; exit 1; fi
+          exit 0
+  operand-leak:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: "'a' && F"
+        shell: bash {0}
+        env:
+          CASE: "'a' && F"
+          V: "${{ 'a' && github.event.head_commit.message }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ 'a' && github.event.head_commit.message }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ ! -e /tmp/injected ]; then echo "::error::$CASE did not run the payload"; exit 1; fi
+          exit 0
+      - name: "F && F"
+        shell: bash {0}
+        env:
+          CASE: "F && F"
+          V: "${{ github.event.head_commit.message && github.event.head_commit.message }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message && github.event.head_commit.message }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ ! -e /tmp/injected ]; then echo "::error::$CASE did not run the payload"; exit 1; fi
+          exit 0
+      - name: "F && 'a' && F"
+        shell: bash {0}
+        env:
+          CASE: "F && 'a' && F"
+          V: "${{ github.event.head_commit.message && 'a' && github.event.head_commit.message }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message && 'a' && github.event.head_commit.message }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ ! -e /tmp/injected ]; then echo "::error::$CASE did not run the payload"; exit 1; fi
+          exit 0
+      - name: "(F && 'a') && F"
+        shell: bash {0}
+        env:
+          CASE: "(F && 'a') && F"
+          V: "${{ (github.event.head_commit.message && 'a') && github.event.head_commit.message }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ (github.event.head_commit.message && 'a') && github.event.head_commit.message }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ ! -e /tmp/injected ]; then echo "::error::$CASE did not run the payload"; exit 1; fi
+          exit 0
+      - name: "F || 'a' && 'b'"
+        shell: bash {0}
+        env:
+          CASE: "F || 'a' && 'b'"
+          V: "${{ github.event.head_commit.message || 'a' && 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message || 'a' && 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ ! -e /tmp/injected ]; then echo "::error::$CASE did not run the payload"; exit 1; fi
+          exit 0
+      - name: "F && '' || F"
+        shell: bash {0}
+        env:
+          CASE: "F && '' || F"
+          V: "${{ github.event.head_commit.message && '' || github.event.head_commit.message }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ github.event.head_commit.message && '' || github.event.head_commit.message }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ ! -e /tmp/injected ]; then echo "::error::$CASE did not run the payload"; exit 1; fi
+          exit 0
+      - name: "'' || 'a' && F"
+        shell: bash {0}
+        env:
+          CASE: "'' || 'a' && F"
+          V: "${{ '' || 'a' && github.event.head_commit.message }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ '' || 'a' && github.event.head_commit.message }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ ! -e /tmp/injected ]; then echo "::error::$CASE did not run the payload"; exit 1; fi
+          exit 0
+      - name: "(F || 'a') || 'b'"
+        shell: bash {0}
+        env:
+          CASE: "(F || 'a') || 'b'"
+          V: "${{ (github.event.head_commit.message || 'a') || 'b' }}"
+        run: |
+          rm -f /tmp/injected
+          : ${{ (github.event.head_commit.message || 'a') || 'b' }}
+          printf '| `%s` | `%s` | %s |\n' "$CASE" "$(printf %s "$V" | tr '\n|`' " /'")" "$([ -e /tmp/injected ] && echo yes || echo no)" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ ! -e /tmp/injected ]; then echo "::error::$CASE did not run the payload"; exit 1; fi
+          exit 0
