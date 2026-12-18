@@ -24,8 +24,14 @@ v1: no `extraheader`, 0 lines, the artifact's `.git/config` holds no token, the 
 
 ## Result
 
-Pending the run.
+Run [50283183826](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50283183826) on 2026-12-18. `actions/checkout@v1` resolved to `50fbc622fc4ef5163becd7fab6573eac35f8462e`.
+
+| | v1 (job 155094361393) | v4 (job 155094361740) |
+|---|---|---|
+| Checkout command | `git -c http.extraheader="AUTHORIZATION: basic ***" fetch ...` | writes the header into `.git/config` |
+| `extraheader` lines in the uploaded workspace's `.git/config` | 0 | 1 (`extraheader = AUTHORIZATION: basic ...`) |
+| `git push` with no token | failed, exit 128 (`##[error]git push failed (exit 128)`) | succeeded, created `scratch/checkout-v4-50283183826` (deleted after the run) |
 
 ## Conclusion
 
-Pending the run.
+`actions/checkout@v1` leaves no credential behind: the token is only on the fetch's command line, the uploaded workspace holds none, and a later `git push` has nothing to use. v4 with its defaults leaves the header in `.git/config`, ships it in the artifact, and lets the push through.
