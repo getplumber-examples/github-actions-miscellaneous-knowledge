@@ -3,6 +3,7 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/empty-listing-direct.yml': []
     '.github/workflows/local-composite.yml':
         - 'actions/checkout@v4'
     '.github/workflows/out-of-sync-entry.yml':
