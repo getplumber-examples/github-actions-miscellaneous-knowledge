@@ -5,8 +5,11 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/local-composite.yml':
         - 'actions/checkout@v4'
+    '.github/workflows/out-of-sync-entry.yml':
+        - 'actions/checkout@v4'
     '.github/workflows/out-of-sync.yml':
         - 'actions/checkout@v4'
+    '.github/workflows/self-composite-unlisted.yml': []
     '.github/workflows/self-composite.yml':
         - 'actions/github-script@v7'
     '.github/workflows/self-reusable-callee.yml':
