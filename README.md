@@ -54,6 +54,16 @@ Three more workflows, with their lines added to the lockfile by hand:
 
 **Expected.** Unknown, no hypothesis: whether a step with an entry but missing from the workflow's listing is refused like one with no entry, and whether the steps inside a `$/` action are checked at startup or when they run.
 
+## Part 5 (added 2026-12-18)
+
+**Question.** A `./` composite whose remote action the workflow's entry lists anyway, because the workflow also uses it directly: does the step run, and at which commit?
+
+**Setup.** `local-composite-listed.yml` runs `actions/checkout@v4`, then `./.github/actions/inner-checkout`, a composite that runs `actions/checkout@v4` too. Its entry lists `actions/checkout@v4` (added by hand).
+
+**Expected.** Unknown, no hypothesis.
+
+**Result.** Run [50321324049](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50321324049) succeeded. "Set up job" logs `Using locked action versions from the workflow's lockfile` and downloads `actions/checkout@v4 (SHA:8ade135…)`, the locked `v4.1.0`. The composite's step runs the same action with no other download and no error.
+
 ## Result
 
 | Workflow | Run | Outcome | Log |
@@ -71,5 +81,6 @@ Three more workflows, with their lines added to the lockfile by hand:
 
 1. A `$/` action runs from the commit of the run, and the remote actions inside it run at the commits the lockfile lists under the calling workflow. A `uses: $/…` workflow call works, and the called workflow's own listing applies.
 2. For a listed workflow, the runner checks the workflow's own `uses:` at startup: a reference missing from the workflow's listing stops the whole run with `startup_failure`, whether or not `dependencies:` has an entry for it. This holds for a `[]` listing too.
-3. The actions inside a `./` or `$/` composite are checked when the step runs: one missing from the listing fails that step with `lockfile missing pin`, after the earlier steps ran. A `./` composite that calls a remote action therefore always fails, since `gh actions-lock` cannot list what it calls.
-4. Exception: under a `[]` listing the job gets no lockfile at runtime (no `Using locked action versions` line), so a `$/` composite runs its actions at their live refs.
+3. The actions inside a `./` or `$/` composite are checked when the step runs: one missing from the listing fails that step with `lockfile missing pin`, after the earlier steps ran. Since `gh actions-lock` cannot list what a `./` composite calls, such a step fails unless the workflow's listing names that reference for another reason.
+4. The runtime check reads the workflow's listing, not where the reference comes from: a `./` composite's remote action that the listing names (because the workflow uses it too) runs at the locked commit (part 5).
+5. Exception: under a `[]` listing the job gets no lockfile at runtime (no `Using locked action versions` line), so a `$/` composite runs its actions at their live refs.
