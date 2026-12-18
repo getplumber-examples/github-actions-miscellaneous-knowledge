@@ -43,7 +43,16 @@ The lockfile was rewritten with `gh actions-lock --no-narrow` on `listed.yml`, `
 
 **Expected.** Unknown, no hypothesis: either the caller's listing decides (the `caller-listed` chain runs `8ade135`), or the called workflow's listing does (the `caller-unlisted` chain runs `8ade135`), or one of them stops with `startup_failure`.
 
-**Result.** Pending the run.
+**Result.** Both chains succeeded on the push of `04eba29`:
+
+| Chain | Run | Lockfile line in the called job | Commit downloaded |
+|---|---|---|---|
+| `caller-listed` → `callee-unlisted` | [50274239504](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50274239504) | none | `actions/checkout@v4 (SHA:11d5960a326750d5838078e36cf38b85af677262)`, the live `v4` |
+| `caller-unlisted` → `callee-listed` | [50274239537](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50274239537) | `Using locked action versions from the workflow's lockfile` | `actions/checkout@v4 (SHA:8ade135a41bc03ea155e62e844d188df1ea18608)`, the locked `v4.1.0` |
+
+Part 1 gave the same result again on this push (runs [50274239491](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50274239491) and [50274239658](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50274239658)).
+
+**Conclusion.** The listing of the workflow that holds the step decides. A job of a same-repo reusable workflow runs its actions at the locked commits when the called workflow is listed, whatever its caller, and at the live tag when it is not, even behind a listed caller.
 
 ## Result (part 1)
 
