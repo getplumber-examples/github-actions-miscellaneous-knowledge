@@ -1,0 +1,16 @@
+# Test 2026-12-18: lockfile and same-repo actions. See README.md on the branch.
+# Actions use mutable tags on purpose: the lockfile is what is under test.
+name: Lockfile local actions (self-reusable-caller)
+on:
+  push:
+    branches: [test/2026-12-18-lockfile-local-actions]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  call:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/self-reusable-callee.yml

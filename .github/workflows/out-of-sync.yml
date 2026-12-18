@@ -1,0 +1,21 @@
+# Test 2026-12-18: lockfile and same-repo actions. See README.md on the branch.
+# Actions use mutable tags on purpose: the lockfile is what is under test.
+name: Lockfile local actions (out-of-sync)
+on:
+  push:
+    branches: [test/2026-12-18-lockfile-local-actions]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4

@@ -1,0 +1,17 @@
+# Test 2026-12-18: lockfile and same-repo actions. See README.md on the branch.
+# Called by self-reusable-caller.yml through `uses: $/...`.
+name: Lockfile local actions (self-reusable-callee)
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false

@@ -1,0 +1,11 @@
+# Test 2026-12-18: lockfile and same-repo actions. See README.md on the branch.
+name: inner
+description: A same-repo composite action that calls a remote action.
+runs:
+  using: composite
+  steps:
+    - uses: actions/github-script@v7
+      with:
+        script: core.summary.addRaw('ran github-script inside inner').write()
+    - run: echo "ran inner" >> "$GITHUB_STEP_SUMMARY"
+      shell: bash

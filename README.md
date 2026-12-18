@@ -1,25 +1,46 @@
-# github-actions-miscellaneous-knowledge
+# Test 2026-12-18: lockfile and same-repo actions
 
-Notes and experiments about GitHub Actions.
+## Question
 
-Each experiment gets its own branch, named `test/YYYY-MM-DD-<short-slug>`. The branch holds the workflows
-and a `README.md` with the question, the setup, and the result, with links to the runs. Test branches are
-never merged. `main` only keeps this index and general notes.
+With `.github/workflows/actions.lock`, how does the runner treat actions of the same repository?
 
-[AGENTS.md](AGENTS.md) describes how to add a test.
+1. A `$/` composite action: do the remote actions it calls run at the commits the lockfile lists under the calling workflow?
+2. A `./` composite action, which `gh actions-lock` cannot follow: does the job still start, and at which commit do the remote actions inside it run?
+3. A listed workflow with a step that is neither listed nor in `dependencies:`: does the job start?
+4. Does a `uses: $/.github/workflows/x.yml` job call run?
 
-## Tests
+Asked by getplumber/plumber#707.
 
-Newest first.
+## Setup
 
-| Date | Test | Branch | Question | Result |
-| ---- | ---- | ------ | -------- | ------ |
-| 2026-11-27 | `always()` after a skipped gate job | [test/2026-11-27-always-after-skipped-gate](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-27-always-after-skipped-gate) | A fork pull request skips a `gate` job. Which jobs that need it still run, and what do they read in `needs.gate.result` and `needs.gate.outputs.*`? | ⚠️ `if: always()` runs for the fork, alone or next to a condition on the repository's own name. The result reads `skipped` and the outputs are empty, so `always() && needs.gate.result == 'success'` keeps the fork out, and a job with no `if:` behind it too. A job with no `if:` behind a job that ran with `always()` is skipped as well. |
-| 2026-11-27 | Condition on the repository's own name | [test/2026-11-27-repository-name-condition](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-27-repository-name-condition) | Does `if: github.repository == 'owner/repo'` keep a fork pull request out of a `pull_request_target` or `workflow_run` job that checks out the head commit? | ❌ No. It is true for every run in the repository: the fork PR's job ran, checked out the fork's commit and read the repository secret, on both events. Comparing the head repository with `github.repository` did skip the fork. |
-| 2026-11-20 | Boolean expressions in `run:` | [test/2026-11-20-boolean-expressions](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-20-boolean-expressions) | Do comparisons, `!`, `contains()` / `startsWith()` / `endsWith()` and `&&` / `\|\|` of those over a free-text field always render `true` / `false` in `run:`? | ✅ Yes: 182 evaluations, all `true` / `false`, payload never ran. `&&` / `\|\|` with the field itself as an operand (`true && F`, `F == 'x' \|\| F`) render the field and run the payload. |
-| 2026-11-20 | Case sensitivity of `uses:` | [test/2026-11-20-uses-case-sensitivity](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-20-uses-case-sensitivity) | Is `uses:` resolved case-sensitively, for actions and reusable workflows? | ⚠️ Owner and repository are not: `ACTIONS/CHECKOUT@<sha>` and an upper-cased reusable workflow owner/repo both ran. The ref (`@V4`) and the workflow path (`Reusable.yml`) are case-sensitive and fail. |
-| 2026-11-13 | Required approval bypass | [test/2026-11-13-required-approval-bypass](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-13-required-approval-bypass) | If a branch requires a check *and* an approval, can one workflow clear both and merge? | ❌ Not protected here. With "Actions can approve PRs" on and a write token, the workflow posted the check, approved as `github-actions`, and merged. `require_last_push_approval` didn't stop the bot approval. |
-| 2026-11-13 | Secret reachability | [test/2026-11-13-secret-reachability](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-13-secret-reachability) | Which secrets can a workflow pushed to any branch, or opened from a fork, read? Does an environment restricted to `main` protect a secret? | ⚠️ A branch workflow reads every repository secret; a fork PR reads none. An environment secret limited to `main` stays out of reach: empty without `environment:`, and the job is rejected when it asks for the environment. |
-| 2026-11-13 | Required check source pinning | [test/2026-11-13-required-check-source-pinning](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-13-required-check-source-pinning) | Does tying a required check to GitHub Actions stop a fake `success`? | ⚠️ It stops a personal token, not a workflow. A commit status or check run posted with the workflow's own `GITHUB_TOKEN` clears the check. |
-| 2026-11-06 | Dependabot and unmerged branches | [test/2026-11-06-dependabot-unmerged-branches](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-06-dependabot-unmerged-branches) | Does Dependabot propose an unmerged `v1` branch, does that code run, and do a fork's branch or a lockfile change that? | ⚠️ Yes for a tag pin, and the PR's CI ran the unmerged code. No for a SHA pin on a tagged commit. A fork's `v2` branch had no effect. A lockfile doesn't block it, but it holds the PR to the locked commit if the branch moves. Deleting the branch fails the PR at Set up job either way. |
-| 2026-10-30 | Create issue with `contents: read` | [test/2026-10-30-create-issue-with-contents-read](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-10-30-create-issue-with-contents-read) | Can a `contents: read` token open an issue and comment on it? | ❌ No, it needs `issues: write`. With no `permissions` key at all, the repo default (`write`) lets it through. |
+`.github/actions/inner` is a composite action that runs `actions/github-script@v7`.
+
+| Workflow | Steps | Lockfile listing |
+|---|---|---|
+| `self-composite.yml` | `uses: $/.github/actions/inner` | `actions/github-script@v7` |
+| `local-composite.yml` | `actions/checkout@v4`, then `uses: ./.github/actions/inner` | `actions/checkout@v4` only |
+| `out-of-sync.yml` | `actions/checkout@v4`, then `actions/setup-node@v4` | `actions/checkout@v4` only; `actions/setup-node` has no entry |
+| `self-reusable-caller.yml` | job `uses: $/.github/workflows/self-reusable-callee.yml` | `[]` |
+| `self-reusable-callee.yml` | `actions/checkout@v4` | `actions/checkout@v4` |
+
+The lockfile was written with `gh actions-lock --no-narrow --ignore-local-actions` (v0.5.0, format `v0.0.3`) on these five workflows, before the `setup-node` step was added to `out-of-sync.yml`. Both entries were then edited to older commits, so the "Set up job" log tells a locked commit from a live one:
+
+| Entry | Locked commit (edited) | Live commit of the tag |
+|---|---|---|
+| `actions/checkout@v4` | `8ade135` (`v4.1.0`) | `11d5960` |
+| `actions/github-script@v7` | `e69ef54` (`v7.0.0`) | `f28e40c` |
+
+## How to run
+
+Push to the branch, or re-run the workflows from the Actions tab.
+
+## Expected
+
+1. `self-composite` runs `github-script` at `e69ef54`.
+2. Unknown. Either the job stops at startup (what the `gh actions-lock` troubleshooting page says: "they'll fail when the lockfile is enforced"), or it runs `github-script` live at `f28e40c`.
+3. Unknown. Either startup fails because the listed workflow misses a dependency, or `setup-node` runs live.
+4. It runs, and the callee's `checkout` runs at `8ade135` (the called workflow's listing decides, test `2026-12-18-lockfile-partial-onboarding` part 2).
+
+## Result
+
+Not run yet.
