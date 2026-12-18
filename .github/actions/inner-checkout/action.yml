@@ -1,0 +1,10 @@
+# Test 2026-12-18: lockfile and same-repo actions (part 5). See README.md on the branch.
+name: inner-checkout
+description: A same-repo composite action that calls actions/checkout@v4, a reference its caller lists.
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        path: inner-checkout
