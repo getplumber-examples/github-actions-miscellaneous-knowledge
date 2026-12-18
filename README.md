@@ -30,8 +30,16 @@ If GitHub still enforces coverage once the file exists (lab 04): both unlisted w
 
 ## Result
 
-Pending the run.
+All three runs succeeded on 2026-12-18 (push of `838c11a`):
+
+| Workflow | Run | Lockfile line in "Set up job" | Commit downloaded |
+|---|---|---|---|
+| `listed.yml` | [50273932703](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50273932703) | `Using locked action versions from the workflow's lockfile` | `actions/checkout@v4 (SHA:8ade135a41bc03ea155e62e844d188df1ea18608)`, the locked `v4.1.0` |
+| `unlisted-locked-dep.yml` | [50273932774](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50273932774) | none | `actions/checkout@v4 (SHA:11d5960a326750d5838078e36cf38b85af677262)`, the live `v4` |
+| `unlisted-other-dep.yml` | [50273932729](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50273932729) | none | `actions/github-script@v7 (SHA:f28e40c7f34bde8b3046d885e986cb6290c5673b)`, the live `v7` |
+
+No run stopped with `startup_failure`.
 
 ## Conclusion
 
-Pending the run.
+GitHub applies the lockfile per workflow: only a workflow listed under `workflows:` runs its actions at the locked commits. A workflow the lockfile does not list runs as if there were no lockfile, even when the same action has an entry under `dependencies:`. Lab 04 of Exypte/lock-file-consumer (October 2026) no longer holds.
