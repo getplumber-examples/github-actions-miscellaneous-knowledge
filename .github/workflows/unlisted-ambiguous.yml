@@ -1,0 +1,19 @@
+# Test 2026-12-18: lockfile ambiguous ref. See README.md on the branch.
+# Not listed in actions.lock: the same ambiguous reference resolved live, for comparison.
+name: Unlisted ambiguous ref
+on:
+  push:
+    branches: [test/2026-12-18-lockfile-ambiguous-ref]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ambiguous:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "job setup accepted the unlisted ambiguous reference" >> "$GITHUB_STEP_SUMMARY"
+      # Never runs: job setup downloads the action anyway, and its log line names the commit it resolved.
+      - if: false
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0

@@ -1,0 +1,32 @@
+# Test 2026-12-18: lockfile ambiguous ref. See README.md on the branch.
+# Both references are tags on purpose: actions.lock records them, and what the runner does with
+# SamKirkland/FTP-Deploy-Action@v4.4.0 (a tag and a branch of that name) is what is under test.
+name: Locked ambiguous ref
+on:
+  push:
+    branches: [test/2026-12-18-lockfile-ambiguous-ref]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ambiguous:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Reached only if job setup accepted the lockfile entry
+        run: echo "::error::job setup accepted the ambiguous lockfile entry" && exit 1
+      - uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: 127.0.0.1
+          username: dummy
+          password: dummy
+          dry-run: true
+
+  control:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4.3.1
+        with:
+          persist-credentials: false
+      - run: echo "locked checkout ran at $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
