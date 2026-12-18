@@ -28,7 +28,24 @@ If GitHub now applies the lockfile per workflow (#658): `listed.yml` runs `8ade1
 
 If GitHub still enforces coverage once the file exists (lab 04): both unlisted workflows stop with `startup_failure` "missing a lockfile".
 
-## Result
+## Part 2: same-repo reusable workflows (added 2026-12-18, after the first result)
+
+**Question.** A job of a reusable workflow of the same repository: does the lockfile listing of the caller count, or the one of the called workflow?
+
+**Setup.** Two callers, each calling a reusable workflow of this repository that runs `actions/checkout@v4`:
+
+| Caller (push) | Caller in `workflows:` | Called workflow | Called workflow in `workflows:` |
+|---|---|---|---|
+| `caller-listed.yml` | yes (`[]`, as `gh actions-lock` writes it) | `callee-unlisted.yml` | no |
+| `caller-unlisted.yml` | no | `callee-listed.yml` | yes |
+
+The lockfile was rewritten with `gh actions-lock --no-narrow` on `listed.yml`, `caller-listed.yml` and `callee-listed.yml`. It keeps the `v4.1.0` commit for `actions/checkout@v4`.
+
+**Expected.** Unknown, no hypothesis: either the caller's listing decides (the `caller-listed` chain runs `8ade135`), or the called workflow's listing does (the `caller-unlisted` chain runs `8ade135`), or one of them stops with `startup_failure`.
+
+**Result.** Pending the run.
+
+## Result (part 1)
 
 All three runs succeeded on 2026-12-18 (push of `838c11a`):
 
@@ -40,6 +57,6 @@ All three runs succeeded on 2026-12-18 (push of `838c11a`):
 
 No run stopped with `startup_failure`.
 
-## Conclusion
+## Conclusion (part 1)
 
 GitHub applies the lockfile per workflow: only a workflow listed under `workflows:` runs its actions at the locked commits. A workflow the lockfile does not list runs as if there were no lockfile, even when the same action has an entry under `dependencies:`. Lab 04 of Exypte/lock-file-consumer (October 2026) no longer holds.

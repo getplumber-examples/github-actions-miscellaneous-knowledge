@@ -1,0 +1,17 @@
+# Test 2026-12-18: lockfile partial onboarding. See README.md on the branch.
+# Reusable workflow, unlisted in actions.lock. Called by caller-*.yml.
+name: Lockfile partial onboarding (callee-unlisted)
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false

@@ -1,0 +1,16 @@
+# Test 2026-12-18: lockfile partial onboarding. See README.md on the branch.
+# Caller, listed in actions.lock, calling the reusable workflow callee-unlisted.yml (unlisted).
+name: Lockfile partial onboarding (caller-listed)
+on:
+  push:
+    branches: [test/2026-12-18-lockfile-partial-onboarding]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  call:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/callee-unlisted.yml

@@ -3,6 +3,9 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/callee-listed.yml':
+        - 'actions/checkout@v4'
+    '.github/workflows/caller-listed.yml': []
     '.github/workflows/listed.yml':
         - 'actions/checkout@v4'
 dependencies:
