@@ -1,0 +1,19 @@
+# Test 2026-12-18: lockfile partial onboarding. See README.md on the branch.
+# The action is referenced by a mutable tag on purpose: the lockfile is what is under test.
+name: Lockfile partial onboarding (unlisted-other-dep)
+on:
+  push:
+    branches: [test/2026-12-18-lockfile-partial-onboarding]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  script:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: core.summary.addRaw('ran unlisted-other-dep').write()

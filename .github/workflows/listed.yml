@@ -1,0 +1,21 @@
+# Test 2026-12-18: lockfile partial onboarding. See README.md on the branch.
+# The action is referenced by a mutable tag on purpose: the lockfile is what is under test.
+name: Lockfile partial onboarding (listed)
+on:
+  push:
+    branches: [test/2026-12-18-lockfile-partial-onboarding]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: echo "ran listed" >> "$GITHUB_STEP_SUMMARY"
