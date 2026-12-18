@@ -9,6 +9,8 @@ workflows:
         - 'actions/checkout@v4'
     '.github/workflows/out-of-sync.yml':
         - 'actions/checkout@v4'
+    '.github/workflows/self-composite-partial.yml':
+        - 'actions/checkout@v4'
     '.github/workflows/self-composite-unlisted.yml': []
     '.github/workflows/self-composite.yml':
         - 'actions/github-script@v7'
