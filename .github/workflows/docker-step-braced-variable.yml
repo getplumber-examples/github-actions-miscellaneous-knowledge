@@ -1,0 +1,21 @@
+name: docker:// step, ${REGISTRY}
+
+on:
+  push:
+    branches: [test/2026-12-21-container-image-variables]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  REGISTRY: docker.io
+
+jobs:
+  docker-step:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the image
+        uses: docker://${REGISTRY}/library/alpine:3.20
+        with:
+          args: cat /etc/alpine-release

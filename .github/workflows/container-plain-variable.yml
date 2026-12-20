@@ -1,0 +1,21 @@
+name: Container, $REGISTRY
+
+on:
+  push:
+    branches: [test/2026-12-21-container-image-variables]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  REGISTRY: docker.io
+
+jobs:
+  plain:
+    runs-on: ubuntu-latest
+    container: $REGISTRY/library/alpine:3.20
+    steps:
+      - name: Report
+        run: |
+          echo "plain: the image ran, alpine $(cat /etc/alpine-release)" | tee -a "$GITHUB_STEP_SUMMARY"
