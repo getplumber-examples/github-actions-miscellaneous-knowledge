@@ -36,8 +36,32 @@ Push to this branch, or re-run the workflows from the Actions tab.
 
 ## Result
 
-Pending.
+Push of 02fe77f, one run per workflow:
+
+| Workflow | Run | Outcome |
+| --- | --- | --- |
+| `container-control.yml` | [50696643417](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50696643417) | success: the image ran |
+| `container-braced-variable.yml` | [50696643445](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50696643445) | failure in "Initialize containers" |
+| `container-plain-variable.yml` | [50696643552](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50696643552) | failure in "Initialize containers" |
+| `docker-step-braced-variable.yml` | [50696643362](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50696643362) | failure in the step's pull |
+| `container-env-expression.yml` | [50696641721](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/50696641721) | no job: "This run likely failed because of a workflow file issue." |
+
+The runner passes the name as written to Docker. From the logs of the braced case:
+
+```
+##[command]/usr/bin/docker pull ${REGISTRY}/library/alpine:3.20
+invalid reference format
+##[warning]Docker pull failed with exit code 1, back off 1.365 seconds before retry.
+```
+
+The plain case logs `docker pull $REGISTRY/library/alpine:3.20` and the same `invalid reference format`, and so does
+the `docker://` step (`Pull down action image '${REGISTRY}/library/alpine:3.20'`). Each retries, then fails.
+
+The `${{ env.REGISTRY }}` workflow is refused before any job starts. The API gives no annotation for it, only the run
+page's workflow file error.
 
 ## Conclusion
 
-Pending.
+GitHub never replaces `$VAR` or `${VAR}` in a container image or a `docker://` step, and `env` can't be used there
+through an expression either. A GitHub job whose image name holds a shell variable can't run, so a policy never needs
+to fold or match such a name.
