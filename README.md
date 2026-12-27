@@ -37,8 +37,24 @@ Push to this branch, or re-run the workflow from the Actions tab.
 
 ## Result
 
-Not run yet.
+Push of the first commit of this branch, run [52102760806](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/52102760806). Both GraphQL jobs succeed on the three repositories,
+with the same answers:
+
+| Repository | `refUpdateRule` of `main` | `rules` of `main` |
+| --- | --- | --- |
+| this one | null | `NON_FAST_FORWARD`, `DELETION` |
+| `getplumber-examples/plumber-cli-e2e` | `allowsForcePushes: false`, `requiresCodeOwnerReviews: false` | none |
+| `nodejs/node` | `allowsForcePushes: true`, `requiresCodeOwnerReviews: false` | five rules, none of which blocks force pushes |
+
+The rulesets and the tag are read too. The REST job fails:
+
+```
+{"message":"Resource not accessible by integration","documentation_url":"https://docs.github.com/rest/branches/branch-protection#get-branch-protection","status":"403"}
+```
+
+Not covered: a private repository, and a branch protection rule on the repository the workflow runs in.
 
 ## Conclusion
 
-Not run yet.
+The default token reads through GraphQL whether a branch protection rule allows force pushes and requires code owner
+approval, with no permission granted. The REST endpoint refuses it the same rule.
