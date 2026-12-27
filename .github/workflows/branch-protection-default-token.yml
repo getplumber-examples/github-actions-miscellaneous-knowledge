@@ -1,0 +1,96 @@
+name: Branch protection with the default token
+
+on:
+  push:
+    branches: [test/2026-12-27-branch-protection-default-token]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  graphql-contents-read:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        repository:
+          - ${{ github.repository }}
+          - getplumber-examples/plumber-cli-e2e
+          - nodejs/node
+    steps:
+      - name: Read with GraphQL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ matrix.repository }}
+          QUERY: |
+            query($owner: String!, $name: String!) {
+              repository(owner: $owner, name: $name) {
+                defaultBranchRef {
+                  name
+                  refUpdateRule { allowsForcePushes requiresCodeOwnerReviews }
+                  rules(first: 100) { nodes { type parameters { ... on PullRequestParameters { requireCodeOwnerReview } } } }
+                }
+                rulesets(first: 100, includeParents: true) {
+                  nodes { name target enforcement conditions { refName { include exclude } } rules(first: 100) { nodes { type } } }
+                }
+                refs(refPrefix: "refs/tags/", first: 1) { nodes { name } }
+              }
+            }
+        run: |
+          code=0
+          gh api graphql -f query="$QUERY" -f owner="${REPOSITORY%/*}" -f name="${REPOSITORY#*/}" > out.txt 2>&1 || code=$?
+          { echo "$REPOSITORY: exit $code"; echo '```'; cat out.txt; echo; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -ne 0 ]; then echo "::error::GraphQL read of $REPOSITORY failed: $(tail -n 1 out.txt)"; fi
+          exit "$code"
+
+  graphql-no-permission:
+    runs-on: ubuntu-latest
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        repository:
+          - ${{ github.repository }}
+          - getplumber-examples/plumber-cli-e2e
+          - nodejs/node
+    steps:
+      - name: Read with GraphQL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ matrix.repository }}
+          QUERY: |
+            query($owner: String!, $name: String!) {
+              repository(owner: $owner, name: $name) {
+                defaultBranchRef {
+                  name
+                  refUpdateRule { allowsForcePushes requiresCodeOwnerReviews }
+                  rules(first: 100) { nodes { type parameters { ... on PullRequestParameters { requireCodeOwnerReview } } } }
+                }
+                rulesets(first: 100, includeParents: true) {
+                  nodes { name target enforcement conditions { refName { include exclude } } rules(first: 100) { nodes { type } } }
+                }
+                refs(refPrefix: "refs/tags/", first: 1) { nodes { name } }
+              }
+            }
+        run: |
+          code=0
+          gh api graphql -f query="$QUERY" -f owner="${REPOSITORY%/*}" -f name="${REPOSITORY#*/}" > out.txt 2>&1 || code=$?
+          { echo "$REPOSITORY: exit $code"; echo '```'; cat out.txt; echo; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -ne 0 ]; then echo "::error::GraphQL read of $REPOSITORY failed: $(tail -n 1 out.txt)"; fi
+          exit "$code"
+
+  rest-contents-read:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - name: Read the branch protection rule with REST
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          gh api repos/getplumber-examples/plumber-cli-e2e/branches/main/protection > out.txt 2>&1 || code=$?
+          { echo "exit $code"; echo '```'; cat out.txt; echo; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$code" -ne 0 ]; then echo "::error::REST read failed: $(tail -n 1 out.txt)"; fi
+          exit "$code"
