@@ -43,6 +43,7 @@ jobs:
           cache: false
       - run: go build -o "$RUNNER_TEMP/plumber" ./v1/cmd/plumber
       - run: |
+          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
           code=0
           "$RUNNER_TEMP/plumber" analyze "https://github.com/$GITHUB_REPOSITORY" --ref "$GITHUB_SHA" --log-level debug > plumber.log 2>&1 || code=$?
           cat plumber.log
