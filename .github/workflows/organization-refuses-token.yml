@@ -26,16 +26,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # Plumber v1, before the fix, on uses-refused-action.yml.
+  # Plumber v1 on this branch, before and after the fix. Exit 1 is the score, and exit 3 a failed read.
   plumber-v1:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: before
+            commit: 43562b42bf5266823aceaa8de699b07b8612e125
+          - version: after
+            commit: 9d6c8c7d5b84db039f6d4098c74b44eeebcf7db0
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: getplumber/plumber
-          ref: 43562b42bf5266823aceaa8de699b07b8612e125
+          ref: ${{ matrix.commit }}
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
@@ -45,10 +53,10 @@ jobs:
       - run: |
           mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
           code=0
-          "$RUNNER_TEMP/plumber" analyze "https://github.com/$GITHUB_REPOSITORY" --ref "$GITHUB_SHA" --log-level debug > plumber.log 2>&1 || code=$?
+          "$RUNNER_TEMP/plumber" analyze "https://github.com/$GITHUB_REPOSITORY" --ref "$GITHUB_SHA" --log-level debug -o findings.json > plumber.log 2>&1 || code=$?
+          echo "FINDINGS $(jq -S -c . findings.json)"
           cat plumber.log
           { echo "exit $code"; echo '```'; tail -40 plumber.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          [ "$code" -lt 2 ] || echo "::error::plumber exits $code"
-          exit "$code"
+          if [ "$code" -gt 1 ]; then echo "::error::plumber exits $code"; exit "$code"; fi
         env:
           GITHUB_TOKEN: ${{ github.token }}
