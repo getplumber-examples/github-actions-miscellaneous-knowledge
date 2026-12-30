@@ -32,7 +32,7 @@ Push to this branch, or re-run the workflow from the Actions tab.
 
 ## Result
 
-Run [52803557854](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/52803557854).
+Run [52805213629](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/52805213629).
 `probe` succeeds, and prints this on the runner:
 
 | Read of `aquasecurity/trivy-action` | With the token | Without it |
