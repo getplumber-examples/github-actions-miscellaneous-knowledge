@@ -36,7 +36,7 @@ jobs:
           - version: before
             commit: 43562b42bf5266823aceaa8de699b07b8612e125
           - version: after
-            commit: 919549a92c5870f0cdde92ff512e5e3572424bb3
+            commit: fde182c72aa03d044d4efd6ae3cae1ba5e91b642
     permissions:
       contents: read
     steps:
