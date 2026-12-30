@@ -1,0 +1,15 @@
+name: uses a refused action
+
+# Test 2026-12-30-organization-refuses-token.
+# Never triggered: Plumber reads this file in the other workflow.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25

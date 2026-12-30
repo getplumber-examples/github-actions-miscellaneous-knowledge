@@ -1,0 +1,53 @@
+name: an organization refuses the token
+
+# Test 2026-12-30-organization-refuses-token.
+
+on:
+  push:
+    branches: [test/2026-12-30-organization-refuses-token]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  # Asks for the same public repository with and without the job's token.
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: |
+          bash probe.sh | tee probe.log
+          { echo '```'; grep -E '^(###|exit)' probe.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Plumber v1, before the fix, on uses-refused-action.yml.
+  plumber-v1:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: getplumber/plumber
+          ref: 43562b42bf5266823aceaa8de699b07b8612e125
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go build -o "$RUNNER_TEMP/plumber" ./v1/cmd/plumber
+      - run: |
+          code=0
+          "$RUNNER_TEMP/plumber" analyze "https://github.com/$GITHUB_REPOSITORY" --ref "$GITHUB_SHA" --log-level debug > plumber.log 2>&1 || code=$?
+          cat plumber.log
+          { echo "exit $code"; echo '```'; tail -40 plumber.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          [ "$code" -lt 2 ] || echo "::error::plumber exits $code"
+          exit "$code"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
