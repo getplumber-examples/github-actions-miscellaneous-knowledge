@@ -1,0 +1,27 @@
+name: review events from a fork
+
+# Test test/2026-12-31-review-events-from-a-fork.
+# Says whether each event gives the run a secret and a write token. It prints no value.
+
+on:
+  pull_request:
+  pull_request_review:
+  pull_request_review_comment:
+
+permissions:
+  contents: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          SECRET: ${{ secrets.MY_OWN_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ -n "$SECRET" ]; then secret=present; else secret=empty; fi
+          # Creating a blob needs contents: write and leaves nothing behind in the branches.
+          if gh api "repos/$GITHUB_REPOSITORY/git/blobs" -f content=test -f encoding=utf-8 > /dev/null 2>&1; then token=write; else token=read-only; fi
+          echo "event=$GITHUB_EVENT_NAME head=$HEAD_REPOSITORY secret=$secret token=$token sha=$GITHUB_SHA"
+          echo "- \`$GITHUB_EVENT_NAME\` from \`$HEAD_REPOSITORY\`: secret $secret, token $token" >> "$GITHUB_STEP_SUMMARY"
